@@ -1,20 +1,10 @@
-# The raw field behind `connected?`, to log what EcoNet reports
-class EcoNet::Equipment
-  def connected_field : JSON::Any?
-    raw_field("@CONNECTED")
-  end
-end
-
 module EcoNetMatter
   record HeaterState,
     mode : Mode,
     set_point_celsius : Float64?,
     running : Bool,
     running_state : String?,
-    hot_water_percentage : Int32?,
-    connected : Bool = true,
-    # EcoNet's @CONNECTED field as it reported it, for the log
-    connected_field : String? = nil
+    hot_water_percentage : Int32?
 
   # One water heater. The adapter boundary lets the bridge be exercised without
   # sending commands to a physical water heater.
@@ -109,8 +99,7 @@ module EcoNetMatter
 
     def state : HeaterState
       HeaterState.new(@heater.mode, @heater.set_point_celsius,
-        @heater.running?, @heater.running_state, @heater.tank_hot_water_availability, @heater.connected?,
-        @heater.connected_field.try(&.to_json))
+        @heater.running?, @heater.running_state, @heater.tank_hot_water_availability)
     end
 
     def on_update(&updated : -> Nil) : Nil

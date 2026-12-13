@@ -68,8 +68,8 @@ module EcoNetMatter
     @pending = 0
     @settle_until : Time::Instant? = nil
     @online = false
-    # what was last logged about the heater's reachability
-    @reachability : String? = nil
+    # the reachability last logged, nil before the first
+    @reachability : Bool? = nil
     @boost_previous : Mode? = nil
     @boost_target : Mode? = nil
     @boost_confirmed = false
@@ -205,11 +205,11 @@ module EcoNetMatter
       end
     end
 
-    # Whether the bridge has a working connection to EcoNet
+    # Whether EcoNet is answering, set after each refresh
     def online=(online : Bool) : Nil
       @device.with_protocol_lock do
         @online = online
-        update_reachable(@heater.state)
+        update_reachable
       end
     end
 
@@ -388,7 +388,6 @@ module EcoNetMatter
     end
 
     private def report(state : HeaterState) : Nil
-      update_reachable(state)
       @reported_running = state.running
       reconcile_boost(state.mode)
       if id = mode_id(state.mode)
@@ -405,24 +404,16 @@ module EcoNetMatter
       end
     end
 
-    # Reachable while EcoNet answers and reports the heater as connected. A
-    # change is logged with its reason.
-    private def update_reachable(state : HeaterState) : Nil
-      reachable = @online && state.connected
-      reason = if reachable
-                 "is reachable"
-               elsif !@online
-                 "isn't reachable: EcoNet isn't answering"
-               else
-                 "isn't reachable: EcoNet reports it as disconnected (@CONNECTED is #{state.connected_field || "missing"})"
-               end
-      @info.reachable = reachable
-      return if reason == @reachability
-      @reachability = reason
-      if reachable
-        Log.info { "#{description} #{reason}" }
+    # Reachable while EcoNet answers. EcoNet's own @CONNECTED flag isn't used:
+    # a Nash heater reports it as false while it's online and sending updates.
+    private def update_reachable : Nil
+      return if @reachability == @online
+      @reachability = @online
+      @info.reachable = @online
+      if @online
+        Log.info { "#{description} is reachable" }
       else
-        Log.warn { "#{description} #{reason}" }
+        Log.warn { "#{description} isn't reachable: EcoNet isn't answering" }
       end
     end
 

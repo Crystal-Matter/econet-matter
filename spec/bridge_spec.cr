@@ -119,10 +119,6 @@ describe EcoNetMatter::Bridge do
     unit.apply_pending
     heater.report(heater.state.copy_with(set_point_celsius: 57.5))
     unit.home_thermostat.occupied_heating_setpoint.should eq(6000)
-
-    heater.report(heater.state.copy_with(connected: false))
-    unit.reconcile(force: true)
-    unit.info.reachable?.should be_false
   ensure
     device.try &.shutdown!
   end
