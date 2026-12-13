@@ -68,7 +68,8 @@ module EcoNetMatter
     @pending = 0
     @settle_until : Time::Instant? = nil
     @online = false
-    @reachability_logged = false
+    # what was last logged about the heater's reachability
+    @reachability : String? = nil
     @boost_previous : Mode? = nil
     @boost_target : Mode? = nil
     @boost_confirmed = false
@@ -408,15 +409,20 @@ module EcoNetMatter
     # change is logged with its reason.
     private def update_reachable(state : HeaterState) : Nil
       reachable = @online && state.connected
-      return if @reachability_logged && reachable == @info.reachable?
-      @reachability_logged = true
+      reason = if reachable
+                 "is reachable"
+               elsif !@online
+                 "isn't reachable: EcoNet isn't answering"
+               else
+                 "isn't reachable: EcoNet reports it as disconnected (@CONNECTED is #{state.connected_field || "missing"})"
+               end
       @info.reachable = reachable
+      return if reason == @reachability
+      @reachability = reason
       if reachable
-        Log.info { "#{description} is reachable" }
-      elsif !@online
-        Log.warn { "#{description} isn't reachable: EcoNet isn't answering" }
+        Log.info { "#{description} #{reason}" }
       else
-        Log.warn { "#{description} isn't reachable: EcoNet reports it as disconnected" }
+        Log.warn { "#{description} #{reason}" }
       end
     end
 
