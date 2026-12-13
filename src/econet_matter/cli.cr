@@ -101,8 +101,11 @@ module EcoNetMatter
     end
 
     def self.configure_logging(level : ::Log::Severity, backend : ::Log::Backend, *, builder : ::Log::Builder = ::Log.builder) : Nil
+      # The Matter library logs every request at info, several lines a minute
+      library = level <= ::Log::Severity::Debug ? level : Math.max(level, ::Log::Severity::Warn)
       ::Log.setup(builder: builder) do |config|
         config.bind("*", level, backend)
+        config.bind("matter.*", library, backend)
         # MQTT debug output can include authentication packet fields.
         config.bind("mqtt.*", Math.max(level, ::Log::Severity::Info), backend)
       end

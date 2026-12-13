@@ -68,6 +68,7 @@ module EcoNetMatter
     @pending = 0
     @settle_until : Time::Instant? = nil
     @online = false
+    @reachability_logged = false
     @boost_previous : Mode? = nil
     @boost_target : Mode? = nil
     @boost_confirmed = false
@@ -207,7 +208,7 @@ module EcoNetMatter
     def online=(online : Bool) : Nil
       @device.with_protocol_lock do
         @online = online
-        @info.reachable = online && @heater.state.connected
+        update_reachable(@heater.state)
       end
     end
 
@@ -386,7 +387,7 @@ module EcoNetMatter
     end
 
     private def report(state : HeaterState) : Nil
-      @info.reachable = @online && state.connected
+      update_reachable(state)
       @reported_running = state.running
       reconcile_boost(state.mode)
       if id = mode_id(state.mode)
@@ -400,6 +401,22 @@ module EcoNetMatter
       report_heat_demand(state)
       if @management.feature_map.tank_percent? && (percent = state.hot_water_percentage)
         @management.report_tank_percentage(percent.clamp(0, 100).to_u8)
+      end
+    end
+
+    # Reachable while EcoNet answers and reports the heater as connected. A
+    # change is logged with its reason.
+    private def update_reachable(state : HeaterState) : Nil
+      reachable = @online && state.connected
+      return if @reachability_logged && reachable == @info.reachable?
+      @reachability_logged = true
+      @info.reachable = reachable
+      if reachable
+        Log.info { "#{description} is reachable" }
+      elsif !@online
+        Log.warn { "#{description} isn't reachable: EcoNet isn't answering" }
+      else
+        Log.warn { "#{description} isn't reachable: EcoNet reports it as disconnected" }
       end
     end
 

@@ -4,7 +4,7 @@ require "goban"
 require "matter"
 
 module EcoNetMatter
-  Log = ::Log.for(self)
+  Log = ::Log.for("econet_matter")
 
   alias Mode = EcoNet::WaterHeater::Mode
   alias Status = Matter::InteractionModel::Status

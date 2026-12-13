@@ -2,6 +2,9 @@ module EcoNetMatter
   # A Matter bridge for the water heaters on one EcoNet account. Each heater is
   # a bridged device under the aggregator on endpoint 1, see `Unit`.
   class Bridge < Matter::Device
+    # Matter::Device has its own Log, the bridge's messages are its own
+    Log = EcoNetMatter::Log
+
     AGGREGATOR_ENDPOINT = 1_u16
     VENDOR_ID           = Matter::SetupPayload::TEST_VENDOR_ID_MINIMUM
     PRODUCT_ID          = 0xE001_u16
