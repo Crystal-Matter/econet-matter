@@ -1,5 +1,5 @@
 name: econet-matter
-version: 0.1.0
+version: 0.2.0
 crystal: ">= 1.22.0"
 license: MIT
 
@@ -13,6 +13,13 @@ dependencies:
     github: Crystal-Matter/matter
     branch: develop
 
+development_dependencies:
+  ameba:
+    github: crystal-ameba/ameba
+    version: "~> 1.7.0"
+
 targets:
   econet-matter:
     main: src/econet-matter.cr
+  ameba:
+    main: lib/ameba/src/cli.cr

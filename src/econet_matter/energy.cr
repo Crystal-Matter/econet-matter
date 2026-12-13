@@ -10,14 +10,14 @@ module EcoNetMatter
     HOURS_PER_DAY = 24
 
     COLLECTION = "econet_matter"
-    RECORD_ID  = "energy"
 
     record Period, start_at : Time, end_at : Time, energy_mwh : Int64
     record MeterState, start_at : Time, total_mwh : Int64, latest : Period
 
     @state : MeterState?
 
-    def initialize(@storage : Matter::Storage::Backend, @cluster : Cluster)
+    # *record_id* keeps each heater's meter apart in the bridge's storage
+    def initialize(@storage : Matter::Storage::Backend, @cluster : Cluster, @record_id : String)
       @state = load
       if state = @state
         @cluster.cumulative_energy_imported = cumulative(state)
@@ -62,7 +62,7 @@ module EcoNetMatter
 
       period = Period.new(start_at, end_at, amount)
       state = MeterState.new(previous.try(&.start_at) || start_at, total, period)
-      @storage.write(COLLECTION, RECORD_ID, Matter::Storage::Document{
+      @storage.write(COLLECTION, @record_id, Matter::Storage::Document{
         "start_at" => state.start_at, "total_mwh" => total,
         "period_start" => start_at, "period_end" => end_at, "period_mwh" => amount,
       })
@@ -76,7 +76,7 @@ module EcoNetMatter
     end
 
     private def load : MeterState?
-      return unless row = @storage.read(COLLECTION, RECORD_ID)
+      return unless row = @storage.read(COLLECTION, @record_id)
       starts_at = row["start_at"]?.as?(Time)
       total = row["total_mwh"]?.as?(Int64)
       period_start = row["period_start"]?.as?(Time)

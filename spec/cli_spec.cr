@@ -1,5 +1,5 @@
 require "spec"
-require "../src/econet_matter"
+require "./support/fake_heater"
 require "../src/econet_matter/cli"
 
 describe EcoNetMatter::CLI do
@@ -27,5 +27,17 @@ describe EcoNetMatter::CLI do
     builder.for("mqtt").warn { "MQTT warning" }
 
     backend.entries.map(&.message).should eq(["MQTT warning"])
+  end
+end
+
+describe "EcoNetMatter::CLI.select_heaters" do
+  it "bridges every heater, or the ones named by serial number" do
+    account = FakeAccount.new([FakeHeater.new("serial-a"), FakeHeater.new("serial-b")])
+    EcoNetMatter::CLI.select_heaters(account, nil).map(&.serial_number).should eq(["serial-a", "serial-b"])
+    serials = EcoNetMatter::CLI.serial_numbers(" serial-b, ,serial-b ")
+    serials.should eq(["serial-b"])
+    EcoNetMatter::CLI.select_heaters(account, serials).map(&.serial_number).should eq(["serial-b"])
+    expect_raises(ArgumentError, /serial-z/) { EcoNetMatter::CLI.select_heaters(account, ["serial-z"]) }
+    expect_raises(ArgumentError, /no water heaters/) { EcoNetMatter::CLI.select_heaters(FakeAccount.new([] of FakeHeater), nil) }
   end
 end

@@ -2,7 +2,7 @@
 /bin/
 /data/
 /docs/
-.env
-.env.*
+/.env
+/.env.*
 /matter-data/*
 !/matter-data/.keep

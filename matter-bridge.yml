@@ -1,0 +1,26 @@
+# Describes the bridge to matter-manager, https://github.com/Crystal-Matter/matter-manager
+name: econet-matter
+title: EcoNet water heaters
+description: Rheem EcoNet water heaters, controlled through the EcoNet cloud service
+image: stakach/econet-matter:latest
+compose: docker-compose.yml
+service: econet-matter
+env:
+  - name: ECONET_EMAIL
+    description: The email address you sign in to the EcoNet app with
+    required: true
+  - name: ECONET_PASSWORD
+    description: The EcoNet app password
+    secret: true
+    required: true
+  - name: TZ
+    description: The heaters' time zone, such as Australia/Sydney. EcoNet reports energy use by day in this zone
+    default: UTC
+  - name: ECONET_SERIAL_NUMBERS
+    description: Bridge only these heaters, serial numbers separated by commas. Leave empty to bridge every water heater on the account
+  - name: ECONET_POWER_FILE
+    description: Optional, for a bridge with one heater. A file holding the heater's power in watts from a separate meter. Files in matter-data are at /data
+storage: matter-data
+matter:
+  port_env: MATTER_PORT
+  default_port: 5540

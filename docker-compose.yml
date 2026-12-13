@@ -3,26 +3,28 @@ services:
     container_name: econet
     image: stakach/econet-matter:latest
     # build: .
-    network_mode: host
+    network_mode: host                  # mDNS and Matter need the host network
     restart: unless-stopped
+    # time to put a boosted heater back in its previous mode
     stop_grace_period: 1m
     user: "${MATTER_UID:-1000}:${MATTER_GID:-1000}"
     environment:
       ECONET_EMAIL:
       ECONET_PASSWORD:
-      ECONET_SERIAL_NUMBER:
+      ECONET_SERIAL_NUMBERS:
       ECONET_POWER_FILE:
       MATTER_PORT: "${MATTER_PORT:-5540}"
       TZ: "${TZ:-UTC}"
       LOG_LEVEL: "${LOG_LEVEL:-info}"
+    # at most 5 MB of output, servers often run from SD cards
+    logging:
+      driver: local
+      options:
+        max-size: "2500k"
+        max-file: "2"
     volumes:
       - type: bind
         source: ./matter-data
         target: /data
         bind:
           create_host_path: false
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "1"

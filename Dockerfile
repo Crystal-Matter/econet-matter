@@ -34,6 +34,7 @@ RUN apk add --no-cache \
 
 COPY --from=compile /app/bin/ /app/bin/
 RUN /bin/sh /app/bin/link.sh \
+    && /app/bin/econet-matter --help > /dev/null \
     && addgroup -g 10001 appuser \
     && adduser -D -H -u 10001 -G appuser -s /sbin/nologin appuser \
     && install -d -m 0700 -o appuser -g appuser /app/data
